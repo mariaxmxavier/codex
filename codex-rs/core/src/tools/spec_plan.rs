@@ -1192,8 +1192,9 @@ fn should_include_windows_shell_guidance(environments: &TurnEnvironmentSnapshot)
 
 /// Reports whether a turn environment runs a POSIX shell (bash, zsh, or sh).
 ///
-/// PowerShell-specific Windows guidance must not reach a POSIX shell session,
-/// because cmdlets such as `Remove-Item` do not exist there.
+/// Used only when `[windows] shell_path` is configured: PowerShell-specific Windows
+/// guidance must not reach a configured bash session, because cmdlets such as
+/// `Remove-Item` do not exist there. Unset config keeps the upstream guidance.
 fn has_posix_turn_shell(environments: &TurnEnvironmentSnapshot) -> bool {
     environments.turn_environments().any(|environment| {
         environment.shell.as_ref().is_some_and(|shell| {
@@ -1229,7 +1230,8 @@ fn add_shell_tools(context: &CoreToolPlanContext<'_>, registry: &mut ToolRegistr
         exec_permission_approvals_enabled,
         include_environment_id,
         include_windows_shell_guidance: should_include_windows_shell_guidance(context.environments)
-            && !has_posix_turn_shell(context.environments),
+            && !(context.turn_context.config.windows_shell.is_some()
+                && has_posix_turn_shell(context.environments)),
         has_powershell: context.environments.turn_environments().any(|environment| {
             environment
                 .shell
