@@ -1005,6 +1005,12 @@ async fn exec_command_guidance_follows_executor_platform_and_fallbacks() {
                 panic!("primary environment should be ready");
             };
             environment.executor_platform_os = platform_os.map(str::to_string);
+            // Pin a PowerShell session so the expectation does not depend on the
+            // host's default shell; bash sessions are covered separately.
+            environment.shell = Some(crate::shell::Shell {
+                shell_type: crate::shell::ShellType::PowerShell,
+                shell_path: std::path::PathBuf::from("powershell.exe"),
+            });
             if multiple_environments {
                 duplicate_primary_environment(turn);
             }
@@ -1015,6 +1021,56 @@ async fn exec_command_guidance_follows_executor_platform_and_fallbacks() {
             has_windows_shell_guidance(plan.visible_spec("exec_command")),
             expect_windows_guidance,
             "unexpected guidance for executor platform {platform_os:?} with multiple_environments={multiple_environments}"
+        );
+    }
+}
+
+#[tokio::test]
+async fn exec_command_windows_guidance_is_gated_on_session_shell_type() {
+    for (shell_type, shell_path, expect_windows_guidance) in [
+        (crate::shell::ShellType::PowerShell, "powershell.exe", true),
+        (crate::shell::ShellType::Cmd, "cmd.exe", true),
+        (
+            crate::shell::ShellType::Bash,
+            r"C:\Tools\sill\bash.exe",
+            false,
+        ),
+    ] {
+        let plan = probe(|turn| {
+            set_features(turn, &[Feature::ShellTool, Feature::UnifiedExec]);
+            update_turn_settings_for_test(turn, |settings| {
+                Arc::make_mut(&mut settings.model_info).shell_type =
+                    ConfigShellToolType::UnifiedExec;
+            });
+            let TurnEnvironmentState::Ready(environment) = turn
+                .initial_environments
+                .environments
+                .first_mut()
+                .expect("primary environment")
+            else {
+                panic!("primary environment should be ready");
+            };
+            environment.executor_platform_os = Some("windows".to_string());
+            environment.shell = Some(crate::shell::Shell {
+                shell_type,
+                shell_path: std::path::PathBuf::from(shell_path),
+            });
+        })
+        .await;
+
+        let spec = plan.visible_spec("exec_command");
+        assert_eq!(
+            has_windows_shell_guidance(spec),
+            expect_windows_guidance,
+            "unexpected guidance for {shell_type:?}"
+        );
+        let ToolSpec::Function(tool) = spec else {
+            panic!("expected exec_command function tool");
+        };
+        assert_eq!(
+            tool.description.contains("Remove-Item"),
+            expect_windows_guidance,
+            "unexpected PowerShell advice for {shell_type:?}"
         );
     }
 }

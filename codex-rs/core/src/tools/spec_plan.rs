@@ -1190,6 +1190,23 @@ fn should_include_windows_shell_guidance(environments: &TurnEnvironmentSnapshot)
     }
 }
 
+/// Reports whether a turn environment runs a POSIX shell (bash, zsh, or sh).
+///
+/// PowerShell-specific Windows guidance must not reach a POSIX shell session,
+/// because cmdlets such as `Remove-Item` do not exist there.
+fn has_posix_turn_shell(environments: &TurnEnvironmentSnapshot) -> bool {
+    environments.turn_environments().any(|environment| {
+        environment.shell.as_ref().is_some_and(|shell| {
+            matches!(
+                shell.shell_type,
+                crate::shell::ShellType::Bash
+                    | crate::shell::ShellType::Zsh
+                    | crate::shell::ShellType::Sh
+            )
+        })
+    })
+}
+
 #[instrument(level = "trace", skip_all)]
 fn add_shell_tools(context: &CoreToolPlanContext<'_>, registry: &mut ToolRegistry) {
     let turn_context = context.turn_context;
@@ -1211,7 +1228,8 @@ fn add_shell_tools(context: &CoreToolPlanContext<'_>, registry: &mut ToolRegistr
         allow_tty: features.enabled(Feature::UnifiedExecTty),
         exec_permission_approvals_enabled,
         include_environment_id,
-        include_windows_shell_guidance: should_include_windows_shell_guidance(context.environments),
+        include_windows_shell_guidance: should_include_windows_shell_guidance(context.environments)
+            && !has_posix_turn_shell(context.environments),
         has_powershell: context.environments.turn_environments().any(|environment| {
             environment
                 .shell

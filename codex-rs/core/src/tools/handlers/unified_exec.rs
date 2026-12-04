@@ -3,6 +3,7 @@ use crate::sandboxing::SandboxPermissions;
 use crate::session::turn_context::TurnEnvironment;
 use crate::shell::Shell;
 use crate::shell::ShellInvocation;
+use crate::shell::ShellType;
 use crate::shell::get_shell_by_model_provided_path;
 use crate::tools::context::ToolEnvironments;
 use crate::tools::context::ToolInvocation;
@@ -13,6 +14,7 @@ use crate::tools::handlers::resolve_tool_environment;
 use crate::tools::hook_names::HookToolName;
 use crate::tools::registry::PostToolUsePayload;
 use codex_protocol::models::AdditionalPermissionProfile;
+use codex_shell_command::shell_detect::detect_shell_type;
 use codex_utils_path_uri::PathUri;
 use futures::future::BoxFuture;
 use serde::Deserialize;
@@ -166,7 +168,7 @@ pub(crate) fn get_command(
     let shell = args
         .shell
         .as_ref()
-        .map(|shell_str| get_shell_by_model_provided_path(&PathBuf::from(shell_str)))
+        .map(|shell_str| resolve_model_shell(shell_str, session_shell.as_ref()))
         .unwrap_or_else(|| session_shell.as_ref().clone());
     Ok(ResolvedCommand {
         command: shell.derive_exec_args(&args.cmd, use_login_shell),
@@ -175,6 +177,23 @@ pub(crate) fn get_command(
             use_login_shell,
         },
     })
+}
+
+/// Resolves a model-provided `shell` argument.
+///
+/// On Windows, a bash request while the session shell is bash reuses the
+/// session's executable. Rediscovering bash on `PATH` could select WSL's
+/// `System32\bash.exe` instead of the configured shell. Other requests keep the
+/// existing discovery behavior.
+fn resolve_model_shell(shell_str: &str, session_shell: &Shell) -> Shell {
+    let path = PathBuf::from(shell_str);
+    if cfg!(windows)
+        && session_shell.shell_type == ShellType::Bash
+        && detect_shell_type(&path) == Some(ShellType::Bash)
+    {
+        return session_shell.clone();
+    }
+    get_shell_by_model_provided_path(&path)
 }
 
 #[cfg(test)]

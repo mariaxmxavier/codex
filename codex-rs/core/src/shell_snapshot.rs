@@ -551,6 +551,11 @@ async fn write_shell_snapshot(
     if shell_type == ShellType::PowerShell || shell_type == ShellType::Cmd {
         bail!("Shell snapshot not supported yet for {shell_type:?}");
     }
+    // Windows command execution does not use the snapshot, and the Sill bash
+    // startup path has not been validated for it, so skip it on every shell type.
+    if cfg!(windows) {
+        bail!("Shell snapshot not supported on Windows for {shell_type:?}");
+    }
     let (snapshot, credentials) = capture_snapshot(
         shell,
         cwd,

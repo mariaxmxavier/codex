@@ -846,3 +846,26 @@ async fn exec_command_telemetry_records_configured_snapshot_mode(
         vec![("shell_snapshot_mode", expected_mode.to_string())],
     );
 }
+
+#[cfg(windows)]
+#[test]
+fn test_get_command_reuses_configured_bash_for_bash_request() -> anyhow::Result<()> {
+    let configured = PathBuf::from(r"C:\Tools\sill\bash.exe");
+    let session_shell = Shell {
+        shell_type: ShellType::Bash,
+        shell_path: configured.clone(),
+    };
+    let json = r#"{"cmd": "echo hello", "shell": "bash"}"#;
+    let args: ExecCommandArgs = parse_arguments(json)?;
+
+    let resolved = get_command(
+        &args,
+        Arc::new(session_shell),
+        /*allow_login_shell*/ true,
+    )
+    .map_err(anyhow::Error::msg)?;
+
+    assert_eq!(resolved.shell.shell.shell_path, configured);
+    assert_eq!(resolved.command[0], configured.to_string_lossy());
+    Ok(())
+}

@@ -66,3 +66,59 @@ fn windows_shell_identity_is_case_insensitive() {
         );
     }
 }
+
+#[cfg(windows)]
+#[test]
+fn configured_windows_bash_is_parsed_and_trusted() {
+    use super::super::ExecPolicyCommandOrigin;
+    use super::super::commands_for_exec_policy_for_platform;
+    use codex_shell_command::is_dangerous_command::DangerousCommandPlatform;
+
+    let configured_executable = PathBuf::from(r"C:\Tools\sill\bash.exe");
+    let configured_shell = Shell {
+        shell_type: ShellType::Bash,
+        shell_path: configured_executable.clone(),
+    };
+    let command = vec![
+        configured_executable.to_string_lossy().into_owned(),
+        "-lc".to_string(),
+        "git status && ls -la".to_string(),
+    ];
+
+    assert_eq!(
+        shell_approval_command(&command, &configured_shell),
+        command.as_slice(),
+    );
+    let policy_commands =
+        commands_for_exec_policy_for_platform(&command, DangerousCommandPlatform::Windows);
+    assert_eq!(
+        policy_commands.commands,
+        vec![
+            vec!["git".to_string(), "status".to_string()],
+            vec!["ls".to_string(), "-la".to_string()],
+        ]
+    );
+    assert_eq!(
+        policy_commands.command_origin,
+        ExecPolicyCommandOrigin::Generic
+    );
+}
+
+#[cfg(windows)]
+#[test]
+fn other_windows_bash_is_not_trusted_as_configured_shell() {
+    let configured_shell = Shell {
+        shell_type: ShellType::Bash,
+        shell_path: PathBuf::from(r"C:\Tools\sill\bash.exe"),
+    };
+    let command = vec![
+        r"C:\Workspace\bin\bash.exe".to_string(),
+        "-lc".to_string(),
+        "ls".to_string(),
+    ];
+
+    assert_eq!(
+        shell_approval_command(&command, &configured_shell),
+        &command[..1],
+    );
+}

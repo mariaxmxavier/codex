@@ -506,3 +506,29 @@ mod tests {
         );
     }
 }
+
+#[cfg(all(test, windows))]
+mod bash_path_detection_tests {
+    use super::*;
+    use pretty_assertions::assert_eq;
+
+    #[test]
+    fn bash_exe_in_any_directory_is_detected_as_bash() {
+        for path in [
+            r"C:\Program Files\Git\bin\bash.exe",
+            r"C:\Tools\sill\bash.exe",
+            r"F:\repos\sill\target\release\bash.exe",
+        ] {
+            assert_eq!(detect_shell_type(path), Some(ShellType::Bash), "{path}");
+        }
+    }
+
+    #[test]
+    fn powershell_and_unknown_executables_are_not_bash() {
+        assert_eq!(
+            detect_shell_type(r"C:\Program Files\PowerShell\7\pwsh.exe"),
+            Some(ShellType::PowerShell)
+        );
+        assert_eq!(detect_shell_type(r"C:\Tools\winuxsh.exe"), None);
+    }
+}

@@ -30,6 +30,7 @@ use std::collections::BTreeMap;
 use std::collections::HashMap;
 use std::fmt;
 use std::num::NonZeroU64;
+use std::path::PathBuf;
 
 use codex_utils_redacted_string::RedactedString;
 use schemars::JsonSchema;
@@ -199,6 +200,11 @@ pub struct WindowsToml {
     pub sandbox: Option<WindowsSandboxModeToml>,
     /// False blocks both explicit MXC configuration and automatic selection.
     pub allow_mxc: Option<bool>,
+    /// Absolute path to a bash executable, such as `C:\Tools\sill\bash.exe`,
+    /// used as the default session shell on Windows. The file must exist and its
+    /// name must identify it as bash; invalid values fail config loading. When
+    /// unset, PowerShell remains the default. Ignored on other platforms.
+    pub shell_path: Option<PathBuf>,
 }
 
 #[derive(Serialize, Deserialize, Debug, Copy, Clone, PartialEq, JsonSchema)]
