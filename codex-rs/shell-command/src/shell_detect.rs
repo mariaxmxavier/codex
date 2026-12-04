@@ -517,7 +517,7 @@ mod bash_path_detection_tests {
         for path in [
             r"C:\Program Files\Git\bin\bash.exe",
             r"C:\Tools\sill\bash.exe",
-            r"F:\repos\sill\target\release\bash.exe",
+            r"C:\tools\sill\bash.exe",
         ] {
             assert_eq!(detect_shell_type(path), Some(ShellType::Bash), "{path}");
         }
