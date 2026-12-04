@@ -8095,6 +8095,10 @@
         },
         "sandbox": {
           "$ref": "#/definitions/WindowsSandboxModeToml"
+        },
+        "shell_path": {
+          "description": "Absolute path to a bash executable, such as `C:\\Tools\\sill\\bash.exe`, used as the default session shell on Windows. The file must exist and its name must identify it as bash; invalid values fail config loading. When unset, PowerShell remains the default. Ignored on other platforms.",
+          "type": "string"
         }
       },
       "type": "object"

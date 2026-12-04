@@ -8,6 +8,13 @@ use std::path::PathBuf;
 
 pub use codex_shell_command::shell_detect::ShellType;
 
+mod configured;
+
+pub use configured::ConfiguredShellError;
+pub use configured::resolve_windows_shell;
+pub use configured::select_session_shell;
+pub use configured::shell_from_configured_path;
+
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 pub struct Shell {
     pub(crate) shell_type: ShellType,

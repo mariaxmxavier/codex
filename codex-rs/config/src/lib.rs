@@ -18,6 +18,8 @@ mod filesystem_constraints;
 mod fingerprint;
 mod guardian;
 mod guardian_policy;
+#[cfg(test)]
+mod windows_toml_tests;
 pub use guardian_policy::GuardianPolicySnapshot;
 mod hook_config;
 mod host_name;

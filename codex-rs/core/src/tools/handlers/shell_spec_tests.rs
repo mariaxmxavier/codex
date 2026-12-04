@@ -205,3 +205,24 @@ fn request_permissions_tool_includes_full_permission_schema() {
         })
     );
 }
+
+#[test]
+fn windows_shell_guidance_is_only_added_when_requested() {
+    let description_for = |include_windows_shell_guidance| {
+        let ToolSpec::Function(tool) = create_exec_command_tool(ExecCommandHandlerOptions {
+            include_windows_shell_guidance,
+            ..Default::default()
+        }) else {
+            panic!("expected a function tool")
+        };
+        tool.description
+    };
+
+    let posix = description_for(false);
+    let powershell = description_for(true);
+
+    assert!(!posix.contains("Remove-Item"));
+    assert!(!posix.contains("Start-Process"));
+    assert!(powershell.ends_with(windows_shell_guidance()));
+    assert!(powershell.contains("Remove-Item"));
+}

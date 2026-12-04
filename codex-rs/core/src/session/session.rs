@@ -1523,10 +1523,11 @@ impl Session {
                 &crate::config::legacy_multi_agent_disabled_sources(&config.config_layer_stack),
             );
 
-            let default_shell = session_configuration
-                .user_shell_override
-                .clone()
-                .unwrap_or_else(shell::default_user_shell);
+            let default_shell = shell::select_session_shell(
+                session_configuration.user_shell_override.clone(),
+                config.windows_shell.clone(),
+                shell::default_user_shell,
+            );
             let credential_broker_available = (config.features.enabled(Feature::NetworkProxy)
                 || config.features.enabled(Feature::CredentialMasking))
                 && config

@@ -1105,6 +1105,10 @@ pub struct Config {
     /// Ignored compatibility field for clients that still pass a patched zsh path.
     pub zsh_path: Option<PathBuf>,
 
+    /// Bash shell configured with `[windows] shell_path`, used as the default
+    /// session shell on Windows when no programmatic override is set.
+    pub windows_shell: Option<crate::shell::Shell>,
+
     /// Value to use for `reasoning.effort` when making a request using the
     /// Responses API.
     pub model_reasoning_effort: Option<ReasoningEffort>,
@@ -3786,6 +3790,12 @@ impl Config {
                 "windows.sandbox = \"mxc\" is not allowed when windows.allow_mxc = false",
             ));
         }
+        let windows_shell = crate::shell::resolve_windows_shell(
+            cfg.windows
+                .as_ref()
+                .and_then(|windows| windows.shell_path.as_deref()),
+        )
+        .map_err(|err| std::io::Error::new(std::io::ErrorKind::InvalidInput, err.to_string()))?;
         let PreparedWindowsSandboxConfig {
             mode: windows_sandbox_mode,
             sandbox_type: windows_sandbox_type,
@@ -4949,6 +4959,7 @@ impl Config {
             codex_linux_sandbox_exe,
             main_execve_wrapper_exe: None,
             zsh_path: None,
+            windows_shell,
 
             hide_agent_reasoning: cfg.hide_agent_reasoning.unwrap_or(false),
             show_raw_agent_reasoning: cfg
@@ -5573,3 +5584,7 @@ mod config_loader_tests;
 #[cfg(test)]
 #[path = "runtime_auth_tests.rs"]
 mod runtime_auth_tests;
+
+#[cfg(test)]
+#[path = "windows_shell_tests.rs"]
+mod windows_shell_tests;
